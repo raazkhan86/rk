@@ -32,11 +32,11 @@ export default function Sidebar({
 }) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
-  const { data } = useStore();
+  const { data, signOut } = useStore();
   const { receivables } = useTotals();
 
-  const logout = () => {
-    localStorage.removeItem("hisabkhata.auth");
+  const logout = async () => {
+    await signOut();
     navigate("/login", { replace: true });
   };
 

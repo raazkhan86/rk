@@ -1,33 +1,36 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate, useLocation, Navigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Globe, Lock, Mail, ChevronRight } from "../components/icons";
+import { useStore } from "../lib/store";
 
 const HERO =
   "https://readdy.ai/api/search-image?query=Warm%20friendly%20South%20Asian%20shopkeeper%20standing%20behind%20counter%20of%20a%20colorful%20neighborhood%20kirana%20grocery%20store%20holding%20smartphone%2C%20shelves%20of%20goods%20in%20background%2C%20soft%20golden%20evening%20light%2C%20editorial%20photography&width=1200&height=1400&seq=hk-login-01&orientation=portrait";
 
 export default function Login() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { signIn } = useStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [imgOk, setImgOk] = useState(true);
 
-  // Already signed in → go straight to the app.
-  if (localStorage.getItem("hisabkhata.auth")) {
-    return <Navigate to="/app" replace />;
-  }
-
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!email.includes("@") || password.length < 4) {
       setError("Please enter a valid email and password (4+ characters).");
       return;
     }
-    localStorage.setItem("hisabkhata.auth", email);
-    const to = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? "/app";
-    navigate(to, { replace: true });
+    setSubmitting(true);
+    setError("");
+    const res = await signIn(email, password);
+    setSubmitting(false);
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
+    navigate("/app", { replace: true });
   };
 
   return (
@@ -141,8 +144,8 @@ export default function Login() {
               </p>
             )}
 
-            <button type="submit" className="btn-primary w-full">
-              Log in <ChevronRight className="h-4 w-4" />
+            <button type="submit" className="btn-primary w-full" disabled={submitting}>
+              {submitting ? "Logging in…" : "Log in"} <ChevronRight className="h-4 w-4" />
             </button>
           </form>
 
@@ -158,7 +161,7 @@ export default function Login() {
           </p>
 
           <p className="mt-10 text-center text-xs text-ink-faint">
-            Demo clone · any email + 4-char password works
+            Powered by Supabase · your data is private to your account
           </p>
         </div>
       </main>

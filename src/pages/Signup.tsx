@@ -1,26 +1,35 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Globe, Lock, Mail, ChevronRight, Users } from "../components/icons";
+import { useStore } from "../lib/store";
 
 const HERO =
   "https://readdy.ai/api/search-image?query=Warm%20friendly%20South%20Asian%20shopkeeper%20standing%20behind%20counter%20of%20a%20colorful%20neighborhood%20kirana%20grocery%20store%20holding%20smartphone%2C%20shelves%20of%20goods%20in%20background%2C%20soft%20golden%20evening%20light%2C%20editorial%20photography&width=1200&height=1400&seq=hk-login-01&orientation=portrait";
 
 export default function Signup() {
   const navigate = useNavigate();
+  const { signUp } = useStore();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [imgOk, setImgOk] = useState(true);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) return setError("Please enter your shop or name.");
     if (!email.includes("@")) return setError("Please enter a valid email.");
     if (password.length < 4) return setError("Password must be at least 4 characters.");
-    localStorage.setItem("hisabkhata.auth", email);
-    localStorage.setItem("hisabkhata.shop", name.trim());
+    setSubmitting(true);
+    setError("");
+    const res = await signUp(email, password, name.trim());
+    setSubmitting(false);
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
     navigate("/app", { replace: true });
   };
 
@@ -148,8 +157,8 @@ export default function Signup() {
               </p>
             )}
 
-            <button type="submit" className="btn-primary w-full">
-              Create account <ChevronRight className="h-4 w-4" />
+            <button type="submit" className="btn-primary w-full" disabled={submitting}>
+              {submitting ? "Creating account…" : "Create account"} <ChevronRight className="h-4 w-4" />
             </button>
           </form>
 
@@ -165,7 +174,7 @@ export default function Signup() {
           </p>
 
           <p className="mt-10 text-center text-xs text-ink-faint">
-            Demo clone · no real account is created
+            Powered by Supabase · your shop gets its own private data
           </p>
         </div>
       </main>
